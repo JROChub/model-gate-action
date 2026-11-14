@@ -9,6 +9,45 @@ permissions:
   contents: read
 
 jobs:
+  candidate:
+    name: candidate-${{ matrix.version }}
+    strategy:
+      matrix:
+        include:
+          - version: 1.1.0rc2
+            sha256: 27f9667f22555d2414a4de96fba1914b318af62495cbe442a1503bccdb6d3ee8
+          - version: 1.1.0rc3
+            sha256: d2d57b482605539a1fb17f0da8890d036da7a270074b62b2d2e1446ea3509503
+    env:
+      CANDIDATE_VERSION: ${{ matrix.version }}
+      CANDIDATE_SHA256: ${{ matrix.sha256 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Acquire checksum-pinned candidate verifier and public fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .candidate/fixture
+          wheel=".candidate/mfenx_gate-${CANDIDATE_VERSION}-py3-none-any.whl"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            "https://mfenx.com/gate/downloads/mfenx_gate-${CANDIDATE_VERSION}-py3-none-any.whl" \
+            --output "$wheel"
+          printf '%s  %s\n' "$CANDIDATE_SHA256" "$wheel" | sha256sum --check --strict
+          python3 -m venv .candidate/venv
+          .candidate/venv/bin/pip install "$wheel"
+          printf '%s\n' "$GITHUB_WORKSPACE/.candidate/venv/bin" >> "$GITHUB_PATH"
+          for file in release-receipt.json issuer-public.der model.onnx; do
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+              "https://mfenx.com/verify/example/$file" --output ".candidate/fixture/$file"
+          done
+          printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 .candidate/fixture/issuer-public.der | sha256sum --check --strict
+      - name: Observe candidate verification, staging and rejection boundaries
+        run: .candidate/venv/bin/python tests/test_action.py --fixtures .candidate/fixture --gate-version "$CANDIDATE_VERSION"
+
   wrapper:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

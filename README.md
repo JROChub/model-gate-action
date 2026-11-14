@@ -120,8 +120,17 @@ rights are granted by this wrapper.
 Content-bound promotion preparation
 
 The four original inputs and the default exact Gate 1.0.0 requirement remain
-unchanged. Optional `gate-version` selects either `1.0.0` or the separately
-installed `1.1.0rc1` candidate; it does not install or implicitly upgrade Gate.
+unchanged. Optional `gate-version` selects `1.0.0`, `1.1.0rc1`, `1.1.0rc2` or the separately
+installed `1.1.0rc3` candidate; it does not install or implicitly upgrade Gate.
+
+The rc3 wheel has SHA-256
+`d2d57b482605539a1fb17f0da8890d036da7a270074b62b2d2e1446ea3509503`.
+Its Receipt v1 verification remains compatible with this action. The action's
+`model` input still identifies the plaintext receipt subject; ciphertext is not
+silently substituted for that subject. The separate
+[encrypted runtime profile](https://mfenx.com/docs/admission/encrypted/)
+requires independently approved distribution and broker policy. Wrapper success
+does not qualify confidential execution or authorize key release.
 
 Set `promotion-directory` to prepare private snapshots before verification.
 The action verifies those snapshots and returns `artifact-sha256`,
