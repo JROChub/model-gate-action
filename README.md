@@ -156,3 +156,29 @@ separately provisioned public key. It never selects authority from a downloaded
 key file. A successful check does not authorize serving. Production publication
 must run under the protected release environment described above, with its own
 release authority and policy; the public fixture authority is test-only.
+
+Protected immutable release observation
+
+The manual `protected-publication.yml` workflow runs only on `main`, under the
+`mfenx-publication-qualification` environment. Its independently enrolled public
+key, approved contract and fixture digests are protected configuration. The
+branch requires the wrapper and download-boundary checks; administrators are
+subject to those checks. This is a public demonstration authority, not a
+customer production issuer.
+
+[Run 43584975561](https://github.com/JROChub/model-gate-action/actions/runs/43584975561)
+passed all three jobs. After independent download verification, the publisher
+created [immutable release 445208667](https://github.com/JROChub/model-gate-action/releases/tag/publication-qualification-43584975561-1).
+Asset 747114439 has SHA-256
+`06a64a1e220967630a52741882a5b01b7801213f3e4013a8c0881554e6b99230`.
+The credential successfully edited the draft asset, then a published-asset edit
+was rejected. A fresh download contained the exact verified model, receipt and
+promotion record. Release/asset identities and independently retained content
+digests are required; filenames alone are insufficient. A missing release must
+fail retrieval rather than select a replacement by name.
+
+Repository administrators enroll release immutability through the administration
+API. The publication job has contents-write permission, not administration
+permission; protected enrollment does not replace observation of the actual
+published immutable state and negative mutation test. The workflow neither
+rebuilds the model after verification nor authorizes model serving.
