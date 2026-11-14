@@ -16,19 +16,56 @@ inputs:
   approved-contract-sha256:
     description: Approved contract digest from protected configuration, never the candidate receipt
     required: true
+  gate-version:
+    description: Independently installed exact SDK version; 1.0.0 or qualified 1.1.0rc1 candidate
+    required: false
+    default: '1.0.0'
+  promotion-directory:
+    description: Optional private staging directory for verified snapshots; does not publish or deploy
+    required: false
+    default: ''
+outputs:
+  artifact-sha256:
+    description: Exact staged model digest, when promotion-directory is set
+    value: ${{ steps.verify.outputs.artifact-sha256 }}
+  receipt-sha256:
+    description: Exact staged receipt digest
+    value: ${{ steps.verify.outputs.receipt-sha256 }}
+  verified-model:
+    description: Private verified snapshot path
+    value: ${{ steps.verify.outputs.verified-model }}
+  verified-receipt:
+    description: Private verified receipt snapshot path
+    value: ${{ steps.verify.outputs.verified-receipt }}
+  promotion-manifest:
+    description: Versioned promotion record path
+    value: ${{ steps.verify.outputs.promotion-manifest }}
+  promotion-manifest-sha256:
+    description: Digest of promotion record; deployment still requires independent trust
+    value: ${{ steps.verify.outputs.promotion-manifest-sha256 }}
 runs:
   using: composite
   steps:
     - name: Verify pinned local Gate and receipt
+      id: verify
       shell: bash
       env:
+        MFENX_EXPECTED_GATE_VERSION: ${{ inputs.gate-version }}
+        MFENX_PROMOTION_DIRECTORY: ${{ inputs.promotion-directory }}
+        MFENX_ACTION_PATH: ${{ github.action_path }}
         MFENX_RECEIPT: ${{ inputs.receipt }}
         MFENX_MODEL: ${{ inputs.model }}
         MFENX_TRUST_KEY: ${{ inputs.trusted-public-key }}
         MFENX_APPROVED_CONTRACT: ${{ inputs.approved-contract-sha256 }}
       run: |
         set -euo pipefail
-        test "$(mfenx-gate --version)" = 'mfenx-gate 1.0.0'
+        expected="${MFENX_EXPECTED_GATE_VERSION:-1.0.0}"
+        case "$expected" in 1.0.0|1.1.0rc1) ;; *) exit 2 ;; esac
+        test "$(mfenx-gate --version)" = "mfenx-gate $expected"
+        if [[ -n "${MFENX_PROMOTION_DIRECTORY:-}" ]]; then
+          python3 "$MFENX_ACTION_PATH/scripts/promote.py"
+          exit 0
+        fi
         mfenx-gate verify \
           --trusted-public-key="$MFENX_TRUST_KEY" \
           --model="$MFENX_MODEL" \

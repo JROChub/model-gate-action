@@ -116,3 +116,26 @@ including wrong-policy and leading-option rejection.
 The [wrapper permission](LICENSE) covers this repository only. The Gate SDK and
 other dependencies retain their own terms and notices; no broader MFENX product
 rights are granted by this wrapper.
+
+Content-bound promotion preparation
+
+The four original inputs and the default exact Gate 1.0.0 requirement remain
+unchanged. Optional `gate-version` selects either `1.0.0` or the separately
+installed `1.1.0rc1` candidate; it does not install or implicitly upgrade Gate.
+
+Set `promotion-directory` to prepare private snapshots before verification.
+The action verifies those snapshots and returns `artifact-sha256`,
+`receipt-sha256`, `verified-model`, `verified-receipt`, `promotion-manifest` and
+`promotion-manifest-sha256`. The manifest uses `mfenx/verified-promotion/v1` and
+explicitly reports `deployment_authorized: false` and `replay_status:
+NOT_PERFORMED`. Original-path replacement cannot change the snapshots.
+
+The directory is private staging, not an immutable repository or a boundary
+against other malicious code running as the same runner user. Run promotion on
+a protected runner without untrusted build steps. A publisher must store the
+exact staged bytes under a content identity; a deployment must independently
+verify the receipt, candidate and approved contract again, then enforce its
+own release/runtime/policy admission. Never rebuild after verification, obtain
+trust from the staged key file, or select a replacement object by filename or
+mutable tag. This action does not configure a customer's registry, promote a
+production artifact, replay inference or authorize serving by itself.
