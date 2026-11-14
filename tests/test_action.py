@@ -12,6 +12,7 @@ import tempfile
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixtures", type=Path, required=True)
+    parser.add_argument("--gate-version", default="1.0.0")
     args = parser.parse_args()
     fixtures = args.fixtures.resolve()
     action = (Path(__file__).resolve().parents[1] / "action.yml").read_text()
@@ -21,6 +22,8 @@ def main():
     receipt = json.loads((fixtures / "release-receipt.json").read_text())
     approved = receipt["statement"]["contract_sha256"]
     env = {**os.environ,
+           "MFENX_EXPECTED_GATE_VERSION": args.gate_version,
+           "MFENX_ACTION_PATH": str(Path(__file__).resolve().parents[1]),
            "MFENX_RECEIPT": str(fixtures / "release-receipt.json"),
            "MFENX_MODEL": str(fixtures / "model.onnx"),
            "MFENX_TRUST_KEY": str(fixtures / "issuer-public.der"),
@@ -51,6 +54,30 @@ def main():
         dash_receipt = Path(temporary) / "--help"
         dash_receipt.write_bytes((fixtures / "release-receipt.json").read_bytes())
         accepted(run({"MFENX_RECEIPT": "--help"}))
+        # Inputs remain shell data even with whitespace, newlines and substitutions.
+        for name in ["receipt with spaces.json", "receipt\nline.json", "$(touch should-not-exist).json"]:
+            source = Path(temporary) / name
+            source.write_bytes((fixtures / "release-receipt.json").read_bytes())
+            accepted(run({"MFENX_RECEIPT": str(source)}))
+        assert not (Path(temporary) / "should-not-exist").exists()
+        output_file = Path(temporary) / "github-output"
+        promoted = run({"MFENX_PROMOTION_DIRECTORY": str(Path(temporary) / "private-stage"),
+                        "GITHUB_OUTPUT": str(output_file)})
+        assert promoted.returncode == 0, promoted.stderr
+        record = json.loads(promoted.stdout)
+        assert record["schema"] == "mfenx/verified-promotion/v1"
+        assert record["deployment_authorized"] is False
+        outputs = dict(line.split("=", 1) for line in output_file.read_text().splitlines())
+        staged = Path(outputs["verified-model"])
+        assert staged.read_bytes() == (fixtures / "model.onnx").read_bytes()
+        private_model = Path(temporary) / "original-model.onnx"
+        private_model.write_bytes((fixtures / "model.onnx").read_bytes())
+        result = run({"MFENX_MODEL": str(private_model), "MFENX_PROMOTION_DIRECTORY": str(Path(temporary) / "private-stage"),
+                      "GITHUB_OUTPUT": str(output_file)})
+        assert result.returncode == 0, result.stderr
+        outputs = dict(line.split("=", 1) for line in output_file.read_text().splitlines())
+        private_model.write_bytes(b"changed after promotion preparation")
+        assert Path(outputs["verified-model"]).read_bytes() == (fixtures / "model.onnx").read_bytes()
         changed = Path(temporary) / "changed.onnx"
         changed.write_bytes(b"changed artifact")
         assert run({"MFENX_MODEL": str(changed)}).returncode != 0

@@ -12,6 +12,13 @@ jobs:
   wrapper:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      archive-digest: ${{ steps.upload.outputs.artifact-digest }}
+      model-digest: ${{ steps.stage.outputs.artifact-sha256 }}
+      receipt-digest: ${{ steps.stage.outputs.receipt-sha256 }}
+      manifest-digest: ${{ steps.stage.outputs.promotion-manifest-sha256 }}
+      contract-digest: ${{ steps.fixture-policy.outputs.contract }}
     steps:
       - name: Check out the wrapper
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -41,6 +48,93 @@ jobs:
             curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
               "https://mfenx.com/verify/example/$file" --output ".gate-test/fixture/$file"
           done
+          printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 .gate-test/fixture/issuer-public.der | sha256sum --check --strict
 
       - name: Check valid input and fail-closed behavior
         run: .gate-test/venv/bin/python tests/test_action.py --fixtures .gate-test/fixture
+
+      - name: Select public test policy
+        id: fixture-policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          # Public demonstration scope only; this is not production policy.
+          receipt = json.loads(Path('.gate-test/fixture/release-receipt.json').read_bytes())
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('contract=' + receipt['statement']['contract_sha256'] + '\n')
+          PYTHON
+
+      - name: Verify and stage the exact test candidate
+        id: stage
+        uses: ./
+        with:
+          receipt: .gate-test/fixture/release-receipt.json
+          model: .gate-test/fixture/model.onnx
+          trusted-public-key: .gate-test/fixture/issuer-public.der
+          approved-contract-sha256: ${{ steps.fixture-policy.outputs.contract }}
+          promotion-directory: ${{ runner.temp }}/verified-publication
+
+      - name: Select verified snapshot directory
+        id: directory
+        env:
+          VERIFIED_MODEL: ${{ steps.stage.outputs.verified-model }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('path=' + str(Path(os.environ['VERIFIED_MODEL']).parent) + '\n')
+          PYTHON
+
+      - name: Publish immutable qualification artifact
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.directory.outputs.path }}/*
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: false
+
+  download-boundary:
+    needs: wrapper
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Download the exact immutable artifact ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.wrapper.outputs.artifact-id }}
+          path: downloaded
+          merge-multiple: true
+      - name: Install independent verifier and demonstration trust key
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            https://mfenx.com/gate/downloads/mfenx_gate-1.0.0-py3-none-any.whl --output gate.whl
+          printf '%s  %s\n' aac76f6f516f93d5aeb58f373ec747b34acc790fafabcbb3643f26b1f9365b4d gate.whl | sha256sum --check --strict
+          mv gate.whl mfenx_gate-1.0.0-py3-none-any.whl
+          python3 -m venv .verify
+          .verify/bin/pip install mfenx_gate-1.0.0-py3-none-any.whl
+          printf '%s\n' "$GITHUB_WORKSPACE/.verify/bin" >> "$GITHUB_PATH"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            https://mfenx.com/verify/example/issuer-public.der --output independent-test-public.der
+          printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 independent-test-public.der | sha256sum --check --strict
+      - name: Reverify retained identities and reject substituted bytes
+        env:
+          MODEL_DIGEST: ${{ needs.wrapper.outputs.model-digest }}
+          RECEIPT_DIGEST: ${{ needs.wrapper.outputs.receipt-digest }}
+          MANIFEST_DIGEST: ${{ needs.wrapper.outputs.manifest-digest }}
+          CONTRACT_DIGEST: ${{ needs.wrapper.outputs.contract-digest }}
+          ARTIFACT_ID: ${{ needs.wrapper.outputs.artifact-id }}
+          ARCHIVE_DIGEST: ${{ needs.wrapper.outputs.archive-digest }}
+        run: .verify/bin/python tests/test_download_boundary.py
