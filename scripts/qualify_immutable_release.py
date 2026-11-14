@@ -45,7 +45,12 @@ def main():
         gh('release', 'create', tag, str(bundle), '--repo', repo, '--draft', '--prerelease',
            '--target', os.environ['GITHUB_SHA'], '--title', 'Immutable model publication qualification',
            '--notes-file', str(notes))
-        release = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+        # A draft has no published tag lookup; identify the just-created draft
+        # through its exact unique tag in the authenticated release listing.
+        matches = [item for item in json.loads(gh('api', f'repos/{repo}/releases?per_page=100'))
+                   if item['tag_name'] == tag]
+        assert len(matches) == 1 and matches[0]['draft'] is True
+        release = matches[0]
         asset = next(x for x in release['assets'] if x['name'] == bundle.name)
         path = f'repos/{repo}/releases/assets/{asset["id"]}'
         # Positive control proves that this identity can edit draft assets.
