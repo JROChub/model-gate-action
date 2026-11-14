@@ -16,6 +16,8 @@ jobs:
         include:
           - version: 1.1.0rc2
             sha256: 27f9667f22555d2414a4de96fba1914b318af62495cbe442a1503bccdb6d3ee8
+          - version: 1.1.0rc4
+            sha256: 0d426d3ed5ba0209617e1585fc3360fc78c6145408b4cfeef862621d9008e35c
           - version: 1.1.0rc3
             sha256: d2d57b482605539a1fb17f0da8890d036da7a270074b62b2d2e1446ea3509503
     env:

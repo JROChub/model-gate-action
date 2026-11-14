@@ -191,3 +191,10 @@ API. The publication job has contents-write permission, not administration
 permission; protected enrollment does not replace observation of the actual
 published immutable state and negative mutation test. The workflow neither
 rebuilds the model after verification nor authorizes model serving.
+
+The explicitly selected `1.1.0rc4` candidate retains the same action interface.
+Its 39,999-byte wheel has SHA-256
+`0d426d3ed5ba0209617e1585fc3360fc78c6145408b4cfeef862621d9008e35c`.
+The default remains `1.0.0`; the action does not install or implicitly upgrade
+the verifier. Measured-boot reference support does not qualify confidential
+model execution or change the action's artifact verification guarantee.
