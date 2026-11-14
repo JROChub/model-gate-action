@@ -21,9 +21,11 @@ def main():
     repo = os.environ['GITHUB_REPOSITORY']
     if repo != 'JROChub/model-gate-action' or os.environ['GITHUB_REF'] != 'refs/heads/main':
         raise SystemExit('This test publisher is scoped to the qualification repository and main branch')
-    config = json.loads(gh('api', f'repos/{repo}/immutable-releases'))
-    if config.get('enabled') is not True:
-        raise SystemExit('Immutable releases must be enabled before publication')
+    # Administration API is intentionally unavailable to the scoped release token.
+    # Enrollment is protected operator configuration; actual immutability and
+    # mutation denial are independently observed below, never inferred from it.
+    if os.environ.get('MFENX_IMMUTABILITY_ENROLLED') != 'true':
+        raise SystemExit('Operator enrollment in immutable releases is required')
     names = ('model.onnx', 'release-receipt.json', 'promotion.json')
     with tempfile.TemporaryDirectory(prefix='mfenx-release-') as directory:
         root = Path(directory)

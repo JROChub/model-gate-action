@@ -202,4 +202,5 @@ jobs:
       - name: Publish retained bytes and test the immutable asset boundary
         env:
           GH_TOKEN: ${{ github.token }}
+          MFENX_IMMUTABILITY_ENROLLED: ${{ vars.MODEL_RELEASE_IMMUTABILITY_ENROLLED }}
         run: python3 scripts/qualify_immutable_release.py --directory publication
