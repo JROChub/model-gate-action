@@ -139,3 +139,20 @@ own release/runtime/policy admission. Never rebuild after verification, obtain
 trust from the staged key file, or select a replacement object by filename or
 mutable tag. This action does not configure a customer's registry, promote a
 production artifact, replay inference or authorize serving by itself.
+
+Immutable publication qualification
+
+The CI qualification workflow uploads the verified demonstration snapshot to
+GitHub Actions artifact storage and passes its immutable artifact ID to a
+separate runner. The consumer downloads that ID, compares the model, receipt
+and promotion-record SHA-256 values with the producer job outputs, and repeats
+Gate verification with an independently fetched, checksum-pinned demonstration
+public key. Same-size model, receipt and record mutations and an unauthorized
+issuer must fail. Artifact retention is seven days; this transport is not a
+permanent customer release registry.
+
+`scripts/verify_download.py` accepts independently retained digest pins and a
+separately provisioned public key. It never selects authority from a downloaded
+key file. A successful check does not authorize serving. Production publication
+must run under the protected release environment described above, with its own
+release authority and policy; the public fixture authority is test-only.
