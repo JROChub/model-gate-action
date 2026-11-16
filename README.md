@@ -5,7 +5,13 @@ approved evaluation-contract digest. All checks run on your runner. The action
 does not upload model files, create an account, issue receipts or replay inference.
 
 Verification is free, including commercial use. The action requires the
-separately installed **MFENX Gate 1.0.0** CLI and Bash.
+separately installed **MFENX Gate 1.1.0** CLI and Bash.
+
+The v2 action defaults to Gate 1.1.0 and preserves the four required inputs and
+Receipt v1 verification transcript. Existing v1 revisions remain unchanged.
+An explicit `gate-version` may select 1.0.0, 1.0.1 or retained 1.1.0 release
+candidates when reproducing historical qualification. Installing a current
+verifier does not rewrite receipts or qualify a different measured runtime.
 
 ## Release verification
 
@@ -49,11 +55,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 -c 'import sys; assert sys.version_info >= (3, 11)'
-          wheel="$RUNNER_TEMP/mfenx_gate-1.0.0-py3-none-any.whl"
+          wheel="$RUNNER_TEMP/mfenx_gate-1.1.0-py3-none-any.whl"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            https://mfenx.com/gate/downloads/mfenx_gate-1.0.0-py3-none-any.whl \
+            https://mfenx.com/gate/downloads/mfenx_gate-1.1.0-py3-none-any.whl \
             --output "$wheel"
-          printf '%s  %s\n' 'aac76f6f516f93d5aeb58f373ec747b34acc790fafabcbb3643f26b1f9365b4d' "$wheel" | sha256sum --check --strict
+          printf '%s  %s\n' '10335a8d924709a04ec8e8e21edbe71db80911509ac35187d4ffc5f6cbe8e38a' "$wheel" | sha256sum --check --strict
           python3 -m venv "$RUNNER_TEMP/mfenx-gate"
           "$RUNNER_TEMP/mfenx-gate/bin/python" -m pip install --disable-pip-version-check "$wheel"
           printf '%s\n' "$RUNNER_TEMP/mfenx-gate/bin" >> "$GITHUB_PATH"
@@ -67,7 +73,7 @@ jobs:
           test -n "$MFENX_TRUST_SPKI"
           printf '%s' "$MFENX_TRUST_SPKI" | base64 --decode > "$RUNNER_TEMP/mfenx-issuer.der"
 
-      - uses: JROChub/model-gate-action@v1
+      - uses: JROChub/model-gate-action@v2
         with:
           receipt: release/release-receipt.json
           model: release/model.onnx
@@ -98,7 +104,7 @@ positional-argument delimiter, not interpolated into shell commands.
 
 ## Local tests
 
-With Gate 1.0.0 on `PATH`, supply the public demonstration fixture directory:
+With Gate 1.1.0 on `PATH`, supply the public demonstration fixture directory:
 
 ```sh
 python3 tests/test_action.py --fixtures /path/to/verify/example
@@ -119,9 +125,9 @@ rights are granted by this wrapper.
 
 Content-bound promotion preparation
 
-The four original inputs and the default exact Gate 1.0.0 requirement remain
-unchanged. Optional `gate-version` selects `1.0.0`, `1.1.0rc1`, `1.1.0rc2` or the separately
-installed `1.1.0rc3` candidate; it does not install or implicitly upgrade Gate.
+The four original inputs remain unchanged. The v2 default is Gate 1.1.0.
+Optional `gate-version` selects an explicitly installed retained release; the
+action does not install or implicitly upgrade Gate.
 
 The rc3 wheel has SHA-256
 `d2d57b482605539a1fb17f0da8890d036da7a270074b62b2d2e1446ea3509503`.
@@ -195,6 +201,6 @@ rebuilds the model after verification nor authorizes model serving.
 The explicitly selected `1.1.0rc4` candidate retains the same action interface.
 Its 39,999-byte wheel has SHA-256
 `0d426d3ed5ba0209617e1585fc3360fc78c6145408b4cfeef862621d9008e35c`.
-The default remains `1.0.0`; the action does not install or implicitly upgrade
-the verifier. Measured-boot reference support does not qualify confidential
+The v2 default is `1.1.0`; historical revisions keep their original defaults.
+The action does not install or implicitly upgrade the verifier. Measured-boot reference support does not qualify confidential
 model execution or change the action's artifact verification guarantee.

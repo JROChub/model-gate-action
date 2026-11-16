@@ -14,6 +14,14 @@ jobs:
     strategy:
       matrix:
         include:
+          - version: 1.1.0
+            sha256: 10335a8d924709a04ec8e8e21edbe71db80911509ac35187d4ffc5f6cbe8e38a
+          - version: 1.0.0
+            sha256: aac76f6f516f93d5aeb58f373ec747b34acc790fafabcbb3643f26b1f9365b4d
+          - version: 1.0.1
+            sha256: 14659e64788110d48e0b0069c81556c489096cc0650b34cf8a67a6cbb355d090
+          - version: 1.1.0rc5
+            sha256: ab26e5078d3f8ebc82b34a5e66995dc88cd9b5184ebed5c3ec70723b4ae74ece
           - version: 1.1.0rc2
             sha256: 27f9667f22555d2414a4de96fba1914b318af62495cbe442a1503bccdb6d3ee8
           - version: 1.1.0rc4
@@ -72,11 +80,11 @@ jobs:
           set -euo pipefail
           python3 -c 'import sys; assert sys.version_info >= (3, 11)'
           mkdir -p .gate-test/fixture
-          wheel=.gate-test/mfenx_gate-1.0.0-py3-none-any.whl
+          wheel=.gate-test/mfenx_gate-1.1.0-py3-none-any.whl
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            https://mfenx.com/gate/downloads/mfenx_gate-1.0.0-py3-none-any.whl \
+            https://mfenx.com/gate/downloads/mfenx_gate-1.1.0-py3-none-any.whl \
             --output "$wheel"
-          printf '%s  %s\n' 'aac76f6f516f93d5aeb58f373ec747b34acc790fafabcbb3643f26b1f9365b4d' "$wheel" | sha256sum --check --strict
+          printf '%s  %s\n' '10335a8d924709a04ec8e8e21edbe71db80911509ac35187d4ffc5f6cbe8e38a' "$wheel" | sha256sum --check --strict
           python3 -m venv .gate-test/venv
           .gate-test/venv/bin/python -m pip install --disable-pip-version-check "$wheel"
           printf '%s\n' "$GITHUB_WORKSPACE/.gate-test/venv/bin" >> "$GITHUB_PATH"
@@ -161,11 +169,11 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            https://mfenx.com/gate/downloads/mfenx_gate-1.0.0-py3-none-any.whl --output gate.whl
-          printf '%s  %s\n' aac76f6f516f93d5aeb58f373ec747b34acc790fafabcbb3643f26b1f9365b4d gate.whl | sha256sum --check --strict
-          mv gate.whl mfenx_gate-1.0.0-py3-none-any.whl
+            https://mfenx.com/gate/downloads/mfenx_gate-1.1.0-py3-none-any.whl --output gate.whl
+          printf '%s  %s\n' 10335a8d924709a04ec8e8e21edbe71db80911509ac35187d4ffc5f6cbe8e38a gate.whl | sha256sum --check --strict
+          mv gate.whl mfenx_gate-1.1.0-py3-none-any.whl
           python3 -m venv .verify
-          .verify/bin/pip install mfenx_gate-1.0.0-py3-none-any.whl
+          .verify/bin/pip install mfenx_gate-1.1.0-py3-none-any.whl
           printf '%s\n' "$GITHUB_WORKSPACE/.verify/bin" >> "$GITHUB_PATH"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
             https://mfenx.com/verify/example/issuer-public.der --output independent-test-public.der
