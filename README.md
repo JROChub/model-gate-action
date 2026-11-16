@@ -73,7 +73,7 @@ jobs:
           test -n "$MFENX_TRUST_SPKI"
           printf '%s' "$MFENX_TRUST_SPKI" | base64 --decode > "$RUNNER_TEMP/mfenx-issuer.der"
 
-      - uses: JROChub/model-gate-action@v2
+      - uses: JROChub/model-gate-action@dc9cf0392134daf1577f26677603fbecb1901e6d # v2 implementation
         with:
           receipt: release/release-receipt.json
           model: release/model.onnx
