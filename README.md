@@ -7,7 +7,7 @@ does not upload model files, create an account, issue receipts or replay inferen
 Verification is free, including commercial use. The action requires the
 separately installed **MFENX Gate 1.1.4** CLI and Bash.
 
-The v2 action defaults to Gate 1.1.4 and preserves the four required inputs and
+The v3 action defaults to Gate 1.1.4 and preserves the four required inputs and
 Receipt v1 verification transcript. Existing v1 revisions remain unchanged.
 An explicit `gate-version` may select 1.0.0, 1.0.1 or retained 1.1.0 release
 candidates when reproducing historical qualification. Installing a current
@@ -125,7 +125,7 @@ rights are granted by this wrapper.
 
 Content-bound promotion preparation
 
-The four original inputs remain unchanged. The v2 default is Gate 1.1.4.
+The four original inputs remain unchanged. The v3 default is Gate 1.1.4.
 Optional `gate-version` selects an explicitly installed retained release; the
 action does not install or implicitly upgrade Gate.
 
@@ -201,7 +201,7 @@ rebuilds the model after verification nor authorizes model serving.
 The explicitly selected `1.1.0rc4` candidate retains the same action interface.
 Its 39,999-byte wheel has SHA-256
 `0d426d3ed5ba0209617e1585fc3360fc78c6145408b4cfeef862621d9008e35c`.
-The v2 default is `1.1.4`; historical revisions keep their original defaults.
+The v3 default is `1.1.4`; historical revisions keep their original defaults.
 The action does not install or implicitly upgrade the verifier. Measured-boot reference support does not qualify confidential
 model execution or change the action's artifact verification guarantee.
 
@@ -211,3 +211,7 @@ it does not verify execution proofs, replay inference, enroll a customer, or
 authorize serving. Those operations retain separate decisions under the
 [signed qualification procedure](https://mfenx.com/docs/qualification/).
 Explicit `gate-version: '1.1.0'` preserves the previous stable SDK selection.
+
+The v2 major retains its original Gate 1.1.0 default. Selecting v3 is an explicit
+verifier-version migration; the existing four inputs and promotion schema remain
+compatible, and retained SDK versions require an explicit selection.
