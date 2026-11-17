@@ -12,7 +12,7 @@ import tempfile
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixtures", type=Path, required=True)
-    parser.add_argument("--gate-version", default="1.1.1")
+    parser.add_argument("--gate-version", default="1.1.4")
     args = parser.parse_args()
     fixtures = args.fixtures.resolve()
     action = (Path(__file__).resolve().parents[1] / "action.yml").read_text()
