@@ -5,9 +5,9 @@ approved evaluation-contract digest. All checks run on your runner. The action
 does not upload model files, create an account, issue receipts or replay inference.
 
 Verification is free, including commercial use. The action requires the
-separately installed **MFENX Gate 1.1.0** CLI and Bash.
+separately installed **MFENX Gate 1.1.1** CLI and Bash.
 
-The v2 action defaults to Gate 1.1.0 and preserves the four required inputs and
+The v2 action defaults to Gate 1.1.1 and preserves the four required inputs and
 Receipt v1 verification transcript. Existing v1 revisions remain unchanged.
 An explicit `gate-version` may select 1.0.0, 1.0.1 or retained 1.1.0 release
 candidates when reproducing historical qualification. Installing a current
@@ -55,11 +55,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 -c 'import sys; assert sys.version_info >= (3, 11)'
-          wheel="$RUNNER_TEMP/mfenx_gate-1.1.0-py3-none-any.whl"
+          wheel="$RUNNER_TEMP/mfenx_gate-1.1.1-py3-none-any.whl"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            https://mfenx.com/gate/downloads/mfenx_gate-1.1.0-py3-none-any.whl \
+            https://mfenx.com/gate/downloads/mfenx_gate-1.1.1-py3-none-any.whl \
             --output "$wheel"
-          printf '%s  %s\n' '10335a8d924709a04ec8e8e21edbe71db80911509ac35187d4ffc5f6cbe8e38a' "$wheel" | sha256sum --check --strict
+          printf '%s  %s\n' 'c1f72e093469dde1ba43b2bd0e32507d6d67e5e0ffbd77a4f4e0db76d463d841' "$wheel" | sha256sum --check --strict
           python3 -m venv "$RUNNER_TEMP/mfenx-gate"
           "$RUNNER_TEMP/mfenx-gate/bin/python" -m pip install --disable-pip-version-check "$wheel"
           printf '%s\n' "$RUNNER_TEMP/mfenx-gate/bin" >> "$GITHUB_PATH"
@@ -73,7 +73,7 @@ jobs:
           test -n "$MFENX_TRUST_SPKI"
           printf '%s' "$MFENX_TRUST_SPKI" | base64 --decode > "$RUNNER_TEMP/mfenx-issuer.der"
 
-      - uses: JROChub/model-gate-action@dc9cf0392134daf1577f26677603fbecb1901e6d # v2 implementation
+      - uses: JROChub/model-gate-action@298d1cb25e884326f157b7f8b07239a5b49f7449 # Gate 1.1.1 implementation
         with:
           receipt: release/release-receipt.json
           model: release/model.onnx
@@ -104,7 +104,7 @@ positional-argument delimiter, not interpolated into shell commands.
 
 ## Local tests
 
-With Gate 1.1.0 on `PATH`, supply the public demonstration fixture directory:
+With Gate 1.1.1 on `PATH`, supply the public demonstration fixture directory:
 
 ```sh
 python3 tests/test_action.py --fixtures /path/to/verify/example
@@ -125,7 +125,7 @@ rights are granted by this wrapper.
 
 Content-bound promotion preparation
 
-The four original inputs remain unchanged. The v2 default is Gate 1.1.0.
+The four original inputs remain unchanged. The v2 default is Gate 1.1.1.
 Optional `gate-version` selects an explicitly installed retained release; the
 action does not install or implicitly upgrade Gate.
 
@@ -201,6 +201,13 @@ rebuilds the model after verification nor authorizes model serving.
 The explicitly selected `1.1.0rc4` candidate retains the same action interface.
 Its 39,999-byte wheel has SHA-256
 `0d426d3ed5ba0209617e1585fc3360fc78c6145408b4cfeef862621d9008e35c`.
-The v2 default is `1.1.0`; historical revisions keep their original defaults.
+The v2 default is `1.1.1`; historical revisions keep their original defaults.
 The action does not install or implicitly upgrade the verifier. Measured-boot reference support does not qualify confidential
 model execution or change the action's artifact verification guarantee.
+
+Gate 1.1.1 adds signed qualification-status inspection and status-enforced CPU
+admission. This action still verifies Receipt v1, artifact and contract bindings;
+it does not verify execution proofs, replay inference, enroll a customer, or
+authorize serving. Those operations retain separate decisions under the
+[signed qualification procedure](https://mfenx.com/docs/qualification/).
+Explicit `gate-version: '1.1.0'` preserves the previous stable SDK selection.
