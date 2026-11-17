@@ -80,6 +80,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check release and asset identity handling
+        run: python3 -m unittest discover -s tests -p test_publication_identity.py -v
+
       - name: Install the checksum-pinned SDK
         shell: bash
         run: |
