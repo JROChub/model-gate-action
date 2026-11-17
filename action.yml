@@ -17,9 +17,9 @@ inputs:
     description: Approved contract digest from protected configuration, never the candidate receipt
     required: true
   gate-version:
-    description: Independently installed exact SDK version; 1.1.4 current, or an explicitly selected retained release
+    description: Independently installed exact SDK version; 1.2.0 current, or an explicitly selected retained release
     required: false
-    default: '1.1.4'
+    default: '1.2.0'
   promotion-directory:
     description: Optional private staging directory for verified snapshots; does not publish or deploy
     required: false
@@ -59,8 +59,8 @@ runs:
         MFENX_APPROVED_CONTRACT: ${{ inputs.approved-contract-sha256 }}
       run: |
         set -euo pipefail
-        expected="${MFENX_EXPECTED_GATE_VERSION:-1.1.4}"
-        case "$expected" in 1.0.0|1.0.1|1.1.0rc1|1.1.0rc2|1.1.0rc3|1.1.0rc4|1.1.0rc5|1.1.0|1.1.1|1.1.4) ;; *) exit 2 ;; esac
+        expected="${MFENX_EXPECTED_GATE_VERSION:-1.2.0}"
+        case "$expected" in 1.0.0|1.0.1|1.1.0rc1|1.1.0rc2|1.1.0rc3|1.1.0rc4|1.1.0rc5|1.1.0|1.1.1|1.1.4|1.2.0) ;; *) exit 2 ;; esac
         test "$(mfenx-gate --version)" = "mfenx-gate $expected"
         if [[ -n "${MFENX_PROMOTION_DIRECTORY:-}" ]]; then
           python3 "$MFENX_ACTION_PATH/scripts/promote.py"
