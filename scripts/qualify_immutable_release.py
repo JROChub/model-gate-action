@@ -6,12 +6,38 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from urllib.parse import urlencode, urlsplit
 import zipfile
 
 
 def gh(*args):
     result = subprocess.run(['gh', *args], capture_output=True, text=True, timeout=120, check=True)
     return result.stdout
+
+
+def create_draft(repo, tag, commit, bundle, notes):
+    """Retain API-returned object identities; listings are not read-after-write authority."""
+    payload={'tag_name':tag,'target_commitish':commit,'name':'Immutable model publication qualification',
+             'body':notes.read_text(),'draft':True,'prerelease':True}
+    request=bundle.parent/'create-release.json'
+    request.write_text(json.dumps(payload,allow_nan=False))
+    release=json.loads(gh('api','--method','POST',f'repos/{repo}/releases','--input',str(request)))
+    identity=release.get('id')
+    if (type(identity) is not int or identity<=0 or release.get('draft') is not True
+            or release.get('tag_name')!=tag or release.get('target_commitish')!=commit):
+        raise ValueError('created release identity does not match the requested draft')
+    endpoint=release.get('upload_url','').split('{',1)[0]
+    parsed=urlsplit(endpoint)
+    if (parsed.scheme!='https' or parsed.netloc!='uploads.github.com'
+            or parsed.path!=f'/repos/{repo}/releases/{identity}/assets' or parsed.query or parsed.fragment):
+        raise ValueError('unexpected release asset endpoint')
+    asset=json.loads(gh('api','--method','POST',endpoint+'?'+urlencode({'name':bundle.name}),
+        '-H','Content-Type: application/zip','--input',str(bundle)))
+    if (type(asset.get('id')) is not int or asset['id']<=0 or asset.get('name')!=bundle.name
+            or asset.get('size')!=bundle.stat().st_size
+            or asset.get('digest')!='sha256:'+hashlib.sha256(bundle.read_bytes()).hexdigest()):
+        raise ValueError('uploaded release asset identity differs from retained bytes')
+    return release,asset
 
 
 def main():
@@ -42,23 +68,16 @@ def main():
                          'Receipt verification does not authorize serving or establish general model safety.\n'
                          f'Archive identity: {expected}\n')
         tag = 'publication-qualification-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
-        gh('release', 'create', tag, str(bundle), '--repo', repo, '--draft', '--prerelease',
-           '--target', os.environ['GITHUB_SHA'], '--title', 'Immutable model publication qualification',
-           '--notes-file', str(notes))
-        # A draft has no published tag lookup; identify the just-created draft
-        # through its exact unique tag in the authenticated release listing.
-        matches = [item for item in json.loads(gh('api', f'repos/{repo}/releases?per_page=100'))
-                   if item['tag_name'] == tag]
-        assert len(matches) == 1 and matches[0]['draft'] is True
-        release = matches[0]
-        asset = next(x for x in release['assets'] if x['name'] == bundle.name)
+        release,asset=create_draft(repo,tag,os.environ['GITHUB_SHA'],bundle,notes)
         path = f'repos/{repo}/releases/assets/{asset["id"]}'
         # Positive control proves that this identity can edit draft assets.
         gh('api', '--method', 'PATCH', path, '-f', 'name=draft-edit-control.zip')
         gh('api', '--method', 'PATCH', path, '-f', 'name=' + bundle.name)
-        gh('release', 'edit', tag, '--repo', repo, '--draft=false', '--latest=false')
+        gh('api','--method','PATCH',f'repos/{repo}/releases/{release["id"]}',
+           '-F','draft=false','-f','make_latest=false')
         published = json.loads(gh('api', f'repos/{repo}/releases/{release["id"]}'))
-        assert published['draft'] is False and published['immutable'] is True
+        assert (published['id']==release['id'] and published['tag_name']==tag
+                and published['draft'] is False and published['immutable'] is True)
         asset = next(x for x in published['assets'] if x['id'] == asset['id'])
         assert asset['digest'] == expected
         denied = subprocess.run(['gh', 'api', '--method', 'PATCH', path, '-f', 'name=forbidden-replacement.zip'],
@@ -68,7 +87,9 @@ def main():
         assert retained['name'] == bundle.name and retained['digest'] == expected
         destination = root / 'downloaded'
         destination.mkdir()
-        gh('release', 'download', tag, '--repo', repo, '--pattern', bundle.name, '--dir', str(destination))
+        with (destination/bundle.name).open('wb') as output:
+            subprocess.run(['gh','api',path,'-H','Accept: application/octet-stream'],
+                           stdout=output,stderr=subprocess.PIPE,timeout=120,check=True)
         actual = (destination/bundle.name).read_bytes()
         assert 'sha256:' + hashlib.sha256(actual).hexdigest() == expected
         with zipfile.ZipFile(destination/bundle.name) as archive:
