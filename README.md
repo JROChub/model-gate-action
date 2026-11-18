@@ -216,3 +216,24 @@ The v2 major retains its original Gate 1.1.0 default. The v3 major retains its
 Gate 1.1.4 default. The v4 major retains its Gate 1.2.0 default; previous major tags remain unchanged. Selecting v5 is an explicit
 verifier-version migration; the existing four inputs and promotion schema remain
 compatible, and retained SDK versions require an explicit selection.
+
+Current protected-publication observation
+
+[Workflow 44237415493](https://github.com/JROChub/model-gate-action/actions/runs/44237415493)
+completed with Gate 1.3.1 at action revision
+`61b7c8e84617d1ff2c2238ec04f21c66cae2a407`. The provider returned immutable
+release `449524694` and asset `761893262`. Downloading that exact asset matched
+archive SHA-256
+`06a64a1e220967630a52741882a5b01b7801213f3e4013a8c0881554e6b99230`.
+Publisher and repository-owner controls each edited a draft asset successfully
+and were denied published-asset mutation. The temporary owner control was
+removed. A fresh anonymous download after that control matched the same bytes;
+the anonymously installed current verifier authenticated the receipt, model and
+independently configured contract. This is the public demonstration artifact;
+replay and serving authorization remain separate operations.
+
+The [signed observation](https://mfenx.com/evidence/qualification-status-v1/sequence-8/protected-publication.json)
+uses the established publisher identity and the domain
+`MFENX-PROTECTED-PUBLICATION-OBSERVATION-V1`, LF and the exact JSON bytes.
+Its [detached signature](https://mfenx.com/evidence/qualification-status-v1/sequence-8/protected-publication.json.sig)
+authenticates the operator's retained observation.
