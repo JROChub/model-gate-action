@@ -5,9 +5,9 @@ approved evaluation-contract digest. All checks run on your runner. The action
 does not upload model files, create an account, issue receipts or replay inference.
 
 Verification is free, including commercial use. The action requires the
-separately installed **MFENX Gate 1.2.0** CLI and Bash.
+separately installed **MFENX Gate 1.3.1** CLI and Bash.
 
-The v4 action defaults to Gate 1.2.0 and preserves the four required inputs and
+The v5 action defaults to Gate 1.3.1 and preserves the four required inputs and
 Receipt v1 verification transcript. Existing v1 revisions remain unchanged.
 An explicit `gate-version` may select 1.0.0, 1.0.1 or retained 1.1.0 release
 candidates when reproducing historical qualification. Installing a current
@@ -55,11 +55,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 -c 'import sys; assert sys.version_info >= (3, 11)'
-          wheel="$RUNNER_TEMP/mfenx_gate-1.2.0-py3-none-any.whl"
+          wheel="$RUNNER_TEMP/mfenx_gate-1.3.1-py3-none-any.whl"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            https://mfenx.com/gate/downloads/mfenx_gate-1.2.0-py3-none-any.whl \
+            https://mfenx.com/gate/downloads/mfenx_gate-1.3.1-py3-none-any.whl \
             --output "$wheel"
-          printf '%s  %s\n' '685d0d3a886e346be5bfec37001392e53e9420279ccfc8841854317ec681d768' "$wheel" | sha256sum --check --strict
+          printf '%s  %s\n' '62e287f10189599535533be8fce506e5c9f2dd6c86d84d882d8e51499c544704' "$wheel" | sha256sum --check --strict
           python3 -m venv "$RUNNER_TEMP/mfenx-gate"
           "$RUNNER_TEMP/mfenx-gate/bin/python" -m pip install --disable-pip-version-check "$wheel"
           printf '%s\n' "$RUNNER_TEMP/mfenx-gate/bin" >> "$GITHUB_PATH"
@@ -73,7 +73,7 @@ jobs:
           test -n "$MFENX_TRUST_SPKI"
           printf '%s' "$MFENX_TRUST_SPKI" | base64 --decode > "$RUNNER_TEMP/mfenx-issuer.der"
 
-      - uses: JROChub/model-gate-action@31a168ec09aa9a2fbde0cb0f3a6960776a41d85c # Gate 1.2.0 implementation
+      - uses: JROChub/model-gate-action@a88ca3afa8246918f67a37e4c0417ef42f12d39a # Gate 1.3.1 implementation
         with:
           receipt: release/release-receipt.json
           model: release/model.onnx
@@ -104,7 +104,7 @@ positional-argument delimiter, not interpolated into shell commands.
 
 ## Local tests
 
-With Gate 1.2.0 on `PATH`, supply the public demonstration fixture directory:
+With Gate 1.3.1 on `PATH`, supply the public demonstration fixture directory:
 
 ```sh
 python3 tests/test_action.py --fixtures /path/to/verify/example
@@ -125,7 +125,7 @@ rights are granted by this wrapper.
 
 Content-bound promotion preparation
 
-The four original inputs remain unchanged. The v4 default is Gate 1.2.0.
+The four original inputs remain unchanged. The v5 default is Gate 1.3.1.
 Optional `gate-version` selects an explicitly installed retained release; the
 action does not install or implicitly upgrade Gate.
 
@@ -201,11 +201,11 @@ rebuilds the model after verification nor authorizes model serving.
 The explicitly selected `1.1.0rc4` candidate retains the same action interface.
 Its 39,999-byte wheel has SHA-256
 `0d426d3ed5ba0209617e1585fc3360fc78c6145408b4cfeef862621d9008e35c`.
-The v4 default is `1.2.0`; historical revisions keep their original defaults.
+The v5 default is `1.3.1`; historical revisions keep their original defaults.
 The action does not install or implicitly upgrade the verifier. Measured-boot reference support does not qualify confidential
 model execution or change the action's artifact verification guarantee.
 
-Gate 1.2.0 supports signed qualification-status inspection and status-enforced CPU
+Gate 1.3.1 supports signed qualification-status inspection and status-enforced CPU
 admission, including the bounded sealed external-ONNX distribution adapter. This action still verifies Receipt v1, artifact and contract bindings;
 it does not verify execution proofs, replay inference, enroll a customer, or
 authorize serving. Those operations retain separate decisions under the
@@ -213,6 +213,6 @@ authorize serving. Those operations retain separate decisions under the
 Explicit `gate-version: '1.1.0'` preserves the previous stable SDK selection.
 
 The v2 major retains its original Gate 1.1.0 default. The v3 major retains its
-Gate 1.1.4 default; neither major tag is moved by this release. Selecting v4 is an explicit
+Gate 1.1.4 default. The v4 major retains its Gate 1.2.0 default; previous major tags remain unchanged. Selecting v5 is an explicit
 verifier-version migration; the existing four inputs and promotion schema remain
 compatible, and retained SDK versions require an explicit selection.
