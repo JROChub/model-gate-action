@@ -12,6 +12,9 @@ jobs:
   candidate:
     name: candidate-${{ matrix.version }}
     strategy:
+      # mfenx.com serves from a rate-limited origin; keep concurrent downloads low.
+      fail-fast: false
+      max-parallel: 4
       matrix:
         include:
           - version: 1.5.0
@@ -59,7 +62,7 @@ jobs:
           if [[ "$CANDIDATE_VERSION" == 1.3.1 ]]; then
             source="https://raw.githubusercontent.com/JROChub/mfenx-site/44989e0ab126f3e205b58260d5471dd40e75a872/public/gate/downloads/"
           fi
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 6 --retry-all-errors --retry-delay 10 \
             "${source}mfenx_gate-${CANDIDATE_VERSION}-py3-none-any.whl" \
             --output "$wheel"
           printf '%s  %s\n' "$CANDIDATE_SHA256" "$wheel" | sha256sum --check --strict
@@ -67,7 +70,7 @@ jobs:
           .candidate/venv/bin/pip install "$wheel"
           printf '%s\n' "$GITHUB_WORKSPACE/.candidate/venv/bin" >> "$GITHUB_PATH"
           for file in release-receipt.json issuer-public.der model.onnx; do
-            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 6 --retry-all-errors --retry-delay 10 \
               "https://mfenx.com/verify/example/$file" --output ".candidate/fixture/$file"
           done
           printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 .candidate/fixture/issuer-public.der | sha256sum --check --strict
@@ -103,7 +106,7 @@ jobs:
           python3 -c 'import sys; assert sys.version_info >= (3, 11)'
           mkdir -p .gate-test/fixture
           wheel=.gate-test/mfenx_gate-1.3.1-py3-none-any.whl
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 6 --retry-all-errors --retry-delay 10 \
             https://raw.githubusercontent.com/JROChub/mfenx-site/44989e0ab126f3e205b58260d5471dd40e75a872/public/gate/downloads/mfenx_gate-1.3.1-py3-none-any.whl \
             --output "$wheel"
           printf '%s  %s\n' '62e287f10189599535533be8fce506e5c9f2dd6c86d84d882d8e51499c544704' "$wheel" | sha256sum --check --strict
@@ -116,7 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           for file in release-receipt.json issuer-public.der model.onnx; do
-            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 6 --retry-all-errors --retry-delay 10 \
               "https://mfenx.com/verify/example/$file" --output ".gate-test/fixture/$file"
           done
           printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 .gate-test/fixture/issuer-public.der | sha256sum --check --strict
@@ -190,14 +193,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 6 --retry-all-errors --retry-delay 10 \
             https://raw.githubusercontent.com/JROChub/mfenx-site/44989e0ab126f3e205b58260d5471dd40e75a872/public/gate/downloads/mfenx_gate-1.3.1-py3-none-any.whl --output gate.whl
           printf '%s  %s\n' 62e287f10189599535533be8fce506e5c9f2dd6c86d84d882d8e51499c544704 gate.whl | sha256sum --check --strict
           mv gate.whl mfenx_gate-1.3.1-py3-none-any.whl
           python3 -m venv .verify
           .verify/bin/pip install mfenx_gate-1.3.1-py3-none-any.whl
           printf '%s\n' "$GITHUB_WORKSPACE/.verify/bin" >> "$GITHUB_PATH"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --retry 6 --retry-all-errors --retry-delay 10 \
             https://mfenx.com/verify/example/issuer-public.der --output independent-test-public.der
           printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 independent-test-public.der | sha256sum --check --strict
       - name: Reverify retained identities and reject substituted bytes
