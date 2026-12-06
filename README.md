@@ -13,6 +13,47 @@ An explicit `gate-version` may select 1.0.0, 1.0.1 or retained 1.1.0 release
 candidates when reproducing historical qualification. Installing a current
 verifier does not rewrite receipts or qualify a different measured runtime.
 
+## Release Receipt v2 and post-quantum signatures
+
+From v5.1, `gate-version` may also select Gate 1.4.0 or 1.5.0, which verify
+Release Receipt v2 alongside Receipt v1. A Receipt v2 is signed with ML-DSA-87
+alone or with a hybrid ECDSA P-256 + ML-DSA-87 signature and binds SHA-256,
+SHA-384 and SHA-512 artifact digests. The trusted key file is the matching
+v2 trust key (a hybrid trust key or an ML-DSA-87 SPKI DER), provisioned
+independently of the change exactly like the P-256 key. The v5 default stays
+Gate 1.3.1, so existing workflows are unchanged.
+
+Two optional inputs constrain what is accepted:
+
+- `require-algorithm`: space-separated signature profiles (`ecdsa-p256`,
+  `hybrid`, `ml-dsa-87`). `ml-dsa-87` alone refuses classical-only receipts;
+  `hybrid ml-dsa-87` accepts either post-quantum profile. Gate 1.4.0 or later.
+- `expected-environment-sha256`: the independently approved measured-boot
+  reference digest. The receipt must be a Receipt v2 whose `environment`
+  binds that reference (`environmentStatus: MATCH`). Gate 1.5.0 only. This
+  compares the receipt with your approved reference; hardware evidence is still
+  verified by your attestation service.
+
+```yaml
+      - uses: JROChub/model-gate-action@<reviewed commit> # v5.1
+        with:
+          receipt: release/release-receipt.json
+          model: release/model.onnx
+          trusted-public-key: ${{ runner.temp }}/issuer-ml-dsa-87.der
+          approved-contract-sha256: ${{ vars.MFENX_APPROVED_CONTRACT_SHA256 }}
+          gate-version: '1.5.0'
+          require-algorithm: ml-dsa-87
+          expected-environment-sha256: ${{ vars.MFENX_APPROVED_ENVIRONMENT_SHA256 }}
+```
+
+The Gate 1.5.0 wheel has SHA-256
+`f3feb9079c42b1aa80baf037ec01965e1279231728ae8c7aa7a19f29d9545213`; the 1.4.0
+wheel has SHA-256
+`be706a687417eb7c00042555706b928c266066709fe2912e16a296a40c9ece77`. Promotion
+applies the same signature-profile and environment policy to the private
+snapshot. Gate 1.5.0 also provides `mfenx-gate load` and `mfenx_gate.load`
+for verifying the exact bytes handed to ONNX Runtime or Safetensors at load time.
+
 ## Release verification
 
 The example below runs from a protected release workflow. Put the candidate
@@ -109,6 +150,10 @@ With Gate 1.3.1 on `PATH`, supply the public demonstration fixture directory:
 ```sh
 python3 tests/test_action.py --fixtures /path/to/verify/example
 ```
+
+With Gate 1.5.0 on `PATH`, `tests/test_action_v2.py --fixtures <same directory>`
+re-signs the demonstration statement as hybrid and ML-DSA-87 Receipt v2 with
+throwaway keys and exercises signature-profile, environment and promotion policy.
 
 The fixture must contain `release-receipt.json`, `issuer-public.der` and
 `model.onnx`. The test fixture's key and contract are test data, not production

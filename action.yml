@@ -17,9 +17,17 @@ inputs:
     description: Approved contract digest from protected configuration, never the candidate receipt
     required: true
   gate-version:
-    description: Independently installed exact SDK version; 1.3.1 current, or an explicitly selected retained release
+    description: Independently installed exact SDK version; 1.3.1 default, 1.4.0 or 1.5.0 for Release Receipt v2, or an explicitly selected retained release
     required: false
     default: '1.3.1'
+  require-algorithm:
+    description: Optional space-separated signature profiles to accept (ecdsa-p256, hybrid, ml-dsa-87); for example ml-dsa-87 to refuse classical-only receipts. Requires Gate 1.4.0 or later
+    required: false
+    default: ''
+  expected-environment-sha256:
+    description: Optional independently approved measured-boot reference digest the Receipt v2 must bind. Requires Gate 1.5.0
+    required: false
+    default: ''
   promotion-directory:
     description: Optional private staging directory for verified snapshots; does not publish or deploy
     required: false
@@ -57,11 +65,24 @@ runs:
         MFENX_MODEL: ${{ inputs.model }}
         MFENX_TRUST_KEY: ${{ inputs.trusted-public-key }}
         MFENX_APPROVED_CONTRACT: ${{ inputs.approved-contract-sha256 }}
+        MFENX_REQUIRE_ALGORITHM: ${{ inputs.require-algorithm }}
+        MFENX_EXPECTED_ENVIRONMENT: ${{ inputs.expected-environment-sha256 }}
       run: |
         set -euo pipefail
         expected="${MFENX_EXPECTED_GATE_VERSION:-1.3.1}"
-        case "$expected" in 1.0.0|1.0.1|1.1.0rc1|1.1.0rc2|1.1.0rc3|1.1.0rc4|1.1.0rc5|1.1.0|1.1.1|1.1.4|1.2.0|1.3.1) ;; *) exit 2 ;; esac
+        case "$expected" in 1.0.0|1.0.1|1.1.0rc1|1.1.0rc2|1.1.0rc3|1.1.0rc4|1.1.0rc5|1.1.0|1.1.1|1.1.4|1.2.0|1.3.1|1.4.0|1.5.0) ;; *) exit 2 ;; esac
         test "$(mfenx-gate --version)" = "mfenx-gate $expected"
+        policy=()
+        for algorithm in ${MFENX_REQUIRE_ALGORITHM:-}; do
+          case "$algorithm" in ecdsa-p256|hybrid|ml-dsa-87) ;; *) echo "unsupported signature profile" >&2; exit 2 ;; esac
+          case "$expected" in 1.4.0|1.5.0) ;; *) echo "require-algorithm needs Gate 1.4.0 or later" >&2; exit 2 ;; esac
+          policy+=("--require-algorithm=$algorithm")
+        done
+        if [[ -n "${MFENX_EXPECTED_ENVIRONMENT:-}" ]]; then
+          [[ "$MFENX_EXPECTED_ENVIRONMENT" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "malformed environment digest" >&2; exit 2; }
+          [[ "$expected" == 1.5.0 ]] || { echo "expected-environment-sha256 needs Gate 1.5.0" >&2; exit 2; }
+          policy+=("--expected-environment-sha256=$MFENX_EXPECTED_ENVIRONMENT")
+        fi
         if [[ -n "${MFENX_PROMOTION_DIRECTORY:-}" ]]; then
           python3 "$MFENX_ACTION_PATH/scripts/promote.py"
           exit 0
@@ -70,4 +91,5 @@ runs:
           --trusted-public-key="$MFENX_TRUST_KEY" \
           --model="$MFENX_MODEL" \
           --expected-contract-sha256="$MFENX_APPROVED_CONTRACT" \
+          ${policy[@]+"${policy[@]}"} \
           -- "$MFENX_RECEIPT"

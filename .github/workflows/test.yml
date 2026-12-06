@@ -14,6 +14,10 @@ jobs:
     strategy:
       matrix:
         include:
+          - version: 1.5.0
+            sha256: f3feb9079c42b1aa80baf037ec01965e1279231728ae8c7aa7a19f29d9545213
+          - version: 1.4.0
+            sha256: be706a687417eb7c00042555706b928c266066709fe2912e16a296a40c9ece77
           - version: 1.1.4
             sha256: d0bb9bb9936d6ee9adce29402ae02e81d47e6064f03d4fa4b0dff9fb74188970
           - version: 1.2.0
@@ -69,6 +73,9 @@ jobs:
           printf '%s  %s\n' b9fb4ba94e9319a347ace3f4a8fca03b06edf0bb935a1a092781c6e35384d197 .candidate/fixture/issuer-public.der | sha256sum --check --strict
       - name: Observe candidate verification, staging and rejection boundaries
         run: .candidate/venv/bin/python tests/test_action.py --fixtures .candidate/fixture --gate-version "$CANDIDATE_VERSION"
+      - name: Observe Release Receipt v2 signature-profile and environment policy
+        if: matrix.version == '1.5.0'
+        run: .candidate/venv/bin/python tests/test_action_v2.py --fixtures .candidate/fixture --gate-version "$CANDIDATE_VERSION"
 
   wrapper:
     runs-on: ubuntu-24.04

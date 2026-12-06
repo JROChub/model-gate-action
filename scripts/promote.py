@@ -36,6 +36,14 @@ def snapshot(source, destination, maximum):
         return "sha256:" + digest.hexdigest(), length
 
 
+def policy():
+    """Signature-profile and environment options, already validated by the action."""
+    options = ["--require-algorithm=" + name for name in os.environ.get("MFENX_REQUIRE_ALGORITHM", "").split()]
+    if os.environ.get("MFENX_EXPECTED_ENVIRONMENT"):
+        options.append("--expected-environment-sha256=" + os.environ["MFENX_EXPECTED_ENVIRONMENT"])
+    return options
+
+
 def main():
     parent = Path(os.environ["MFENX_PROMOTION_DIRECTORY"]).absolute()
     if any(c in str(parent) for c in "\r\n"):
@@ -50,12 +58,14 @@ def main():
         command = ["mfenx-gate", "verify", "--trusted-public-key=" + str(root/"issuer-public.der"),
                    "--model=" + str(root/"model.onnx"),
                    "--expected-contract-sha256=" + os.environ["MFENX_APPROVED_CONTRACT"],
-                   "--", str(root/"release-receipt.json")]
+                   *policy(), "--", str(root/"release-receipt.json")]
         result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=True)
         verification = json.loads(result.stdout)
         if (verification.get("status") != "ATTESTATION_VERIFIED"
                 or verification.get("artifactStatus") != "MATCH" or verification.get("contractStatus") != "MATCH"):
             raise ValueError("complete verification required for promotion")
+        if os.environ.get("MFENX_EXPECTED_ENVIRONMENT") and verification.get("environmentStatus") != "MATCH":
+            raise ValueError("bound environment required for promotion")
         decision = {"schema": "mfenx/verified-promotion/v1", "model_sha256": model, "model_bytes": size,
                     "receipt_sha256": receipt, "contract_sha256": os.environ["MFENX_APPROVED_CONTRACT"],
                     "replay_status": "NOT_PERFORMED", "deployment_authorized": False}
